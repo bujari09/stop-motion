@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      name="description"
+      content="Stop Motion Studio — import frames, edit, preview and export MP4, GIF or PNG sequences entirely in your browser."
+    />
+    <meta name="theme-color" content="#1b1d24" />
+    <title>Stop Motion Studio</title>
+    <style>
+      /* Paint the editor background before the CSS bundle lands, so the first
+         frame isn't a white flash. */
+      html {
+        background: #1b1d24;
+      }
+      html[data-theme='light'] {
+        background: #f4f5f7;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Stop Motion Studio needs JavaScript — everything runs locally in your browser.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
