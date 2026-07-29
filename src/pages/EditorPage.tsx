@@ -5,6 +5,7 @@ import { usePlaybackEngine } from '@/hooks/usePlayback';
 import { useAudioSync } from '@/hooks/useAudioSync';
 import { useAutosave } from '@/hooks/useAutosave';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useDropZone } from '@/hooks/useDropZone';
 import { TopToolbar } from '@/components/layout/TopToolbar';
 import { LeftSidebar } from '@/components/layout/LeftSidebar';
@@ -34,9 +35,9 @@ export function EditorPage() {
   useAudioSync();
   useAutosave();
   useKeyboardShortcuts(actions);
+  useResponsiveLayout();
 
   const { isDragging } = useDropZone({
-    onZip: (file) => void actions.importZip(file),
     onImages: (files) => void actions.importImages(files),
     onAudio: (files) => void actions.addAudioFiles(files),
     onProject: (file) => void actions.openProject(file),

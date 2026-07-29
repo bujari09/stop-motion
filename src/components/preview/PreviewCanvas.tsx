@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useProjectStore } from '@/store/projectStore';
 import { useUIStore } from '@/store/uiStore';
 import { onPlayheadTick, playhead } from '@/store/playhead';
@@ -7,6 +7,7 @@ import { renderScene } from '@/services/renderer';
 import { buildScene } from '@/services/scene';
 import { useResizeObserver } from '@/hooks/useResizeObserver';
 import { cn } from '@/utils/cn';
+import { TextOverlay } from './TextOverlay';
 
 /**
  * The live preview surface.
@@ -34,7 +35,24 @@ export function PreviewCanvas({ className }: { className?: string }) {
   projectRef.current = project;
 
   const currentFrameIndex = useUIStore((state) => state.currentFrameIndex);
+  const isPlaying = useUIStore((state) => state.isPlaying);
   const onionEnabled = project.settings.onionSkin.enabled;
+
+  // Entrance animations only play back live; a paused preview shows the final
+  // text so it stays visible while being written and positioned. Read through a
+  // ref because `draw` runs off the imperative playhead tick, not React state.
+  const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
+
+  // The canvas' on-screen box, computed the same way `draw` sizes the canvas.
+  // Sharing this with the text overlay is what keeps the drag boxes aligned to
+  // the painted text.
+  const display = useMemo(() => {
+    if (!size.width || !size.height) return { width: 0, height: 0 };
+    const ratio = project.settings.width / project.settings.height;
+    const width = Math.min(size.width, size.height * ratio);
+    return { width, height: width / ratio };
+  }, [size.width, size.height, project.settings.width, project.settings.height]);
 
   // Indirection so the bitmap resolver can request a redraw without depending on
   // the (later declared) scheduler.
@@ -114,6 +132,7 @@ export function PreviewCanvas({ className }: { className?: string }) {
         getBitmap: resolveBitmap,
         onionSkin: true,
         overlays: true,
+        animateText: isPlayingRef.current,
         watermarkBitmap: currentProject.settings.watermark.assetId
           ? resolveBitmap(currentProject.settings.watermark.assetId)
           : null,
@@ -134,10 +153,11 @@ export function PreviewCanvas({ className }: { className?: string }) {
 
   requestRedrawRef.current = scheduleDraw;
 
-  // Redraw on any document / layout / playhead-index change.
+  // Redraw on any document / layout / playhead-index change, and when playback
+  // starts or stops (that flips text between animated and final state).
   useEffect(() => {
     scheduleDraw();
-  }, [scheduleDraw, project, currentFrameIndex, size.width, size.height]);
+  }, [scheduleDraw, project, currentFrameIndex, size.width, size.height, isPlaying]);
 
   // Redraw on every playback tick (sub-frame progress drives the effects).
   useEffect(() => onPlayheadTick(() => draw()), [draw]);
@@ -177,11 +197,17 @@ export function PreviewCanvas({ className }: { className?: string }) {
       ref={containerRef}
       className={cn('absolute inset-0 flex items-center justify-center overflow-hidden', className)}
     >
-      <canvas
-        ref={canvasRef}
-        className="checkerboard rounded-sm shadow-2xl shadow-black/40"
-        aria-label="Preview"
-      />
+      <div
+        className="relative"
+        style={display.width > 0 ? { width: display.width, height: display.height } : undefined}
+      >
+        <canvas
+          ref={canvasRef}
+          className="checkerboard block rounded-sm shadow-2xl shadow-black/40"
+          aria-label="Preview"
+        />
+        <TextOverlay displayWidth={display.width} displayHeight={display.height} />
+      </div>
     </div>
   );
 }

@@ -245,7 +245,7 @@ export function Timeline({ commands }: TimelineProps) {
             compact
             icon={<Film />}
             title="Your timeline is empty"
-            description="Import a ZIP archive or drop images into the window to get started."
+            description="Add images or drop them into the window to get started."
           />
         </div>
       ) : (

@@ -25,7 +25,11 @@ export function useBootstrap(): { ready: boolean } {
       if (cancelled) return;
 
       const autosave = readAutosave();
-      if (autosave && autosave.project.frames.length > 0) {
+      if (
+        useUIStore.getState().restoreSession &&
+        autosave &&
+        autosave.project.frames.length > 0
+      ) {
         useProjectStore.getState().replaceProject(autosave.project);
         toast.info(
           'Restored your last session',

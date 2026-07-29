@@ -26,6 +26,8 @@ import { STORAGE_KEYS } from '@/utils/constants';
 
 interface UIState {
   theme: Theme;
+  /** Reopen the autosaved document on startup instead of a blank project. */
+  restoreSession: boolean;
   sidebarTab: SidebarTab;
   leftPanelOpen: boolean;
   rightPanelOpen: boolean;
@@ -60,6 +62,7 @@ interface UIState {
 interface UIActions {
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
+  setRestoreSession: (value: boolean) => void;
   setSidebarTab: (tab: SidebarTab) => void;
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
@@ -115,8 +118,37 @@ function readTheme(): Theme {
   return stored === 'light' || stored === 'dark' ? stored : 'dark';
 }
 
+/**
+ * Persisted device preferences. Startup opens a fresh, empty project by default;
+ * reopening the last session is an explicit opt-in the user turns on in Settings.
+ */
+function readPreferences(): { restoreSession: boolean } {
+  const fallback = { restoreSession: false };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.preferences);
+    if (!raw) return fallback;
+    const prefs = JSON.parse(raw) as { restoreSession?: boolean };
+    return { restoreSession: prefs.restoreSession === true };
+  } catch {
+    return fallback;
+  }
+}
+
+function writePreference(patch: Record<string, unknown>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.preferences);
+    const prefs = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    window.localStorage.setItem(STORAGE_KEYS.preferences, JSON.stringify({ ...prefs, ...patch }));
+  } catch {
+    /* storage unavailable — preference simply won't persist */
+  }
+}
+
 export const useUIStore = create<UIStore>()((set, get) => ({
   theme: readTheme(),
+  restoreSession: readPreferences().restoreSession,
   sidebarTab: 'frames',
   leftPanelOpen: true,
   rightPanelOpen: true,
@@ -152,6 +184,11 @@ export const useUIStore = create<UIStore>()((set, get) => ({
   },
 
   toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
+
+  setRestoreSession: (restoreSession) => {
+    set({ restoreSession });
+    writePreference({ restoreSession });
+  },
 
   setSidebarTab: (sidebarTab) => set({ sidebarTab, leftPanelOpen: true }),
   toggleLeftPanel: () => set((state) => ({ leftPanelOpen: !state.leftPanelOpen })),

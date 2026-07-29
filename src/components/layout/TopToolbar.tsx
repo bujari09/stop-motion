@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Clapperboard,
   Download,
   FileArchive,
   FilePlus2,
@@ -50,14 +49,16 @@ export function TopToolbar({ actions }: TopToolbarProps) {
 
   return (
     <header
-      className="flex h-(--spacing-toolbar) shrink-0 items-center gap-1.5 border-b border-line bg-surface px-3"
+      className="no-scrollbar flex h-(--spacing-toolbar) shrink-0 items-center gap-1.5 overflow-x-auto border-b border-line bg-surface px-3"
       aria-label="Main toolbar"
     >
       {/* Brand + project name ------------------------------------------- */}
-      <div className="flex min-w-0 items-center gap-2 pr-1">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-accent-fg">
-          <Clapperboard className="size-4" />
-        </span>
+      <div className="flex min-w-0 shrink-0 items-center gap-2 pr-1">
+        <img
+          src="/jcoders.png"
+          alt="JCoders"
+          className="size-7 shrink-0 rounded-md object-contain"
+        />
 
         {editingName ? (
           <TextInput
@@ -96,17 +97,22 @@ export function TopToolbar({ actions }: TopToolbarProps) {
       <Button
         size="sm"
         variant="primary"
+        title="Add images"
         icon={<Upload className="size-3.5" />}
-        onClick={() => void actions.pickAndImportZip()}
+        onClick={() => void actions.pickAndImportImages()}
       >
-        Import ZIP
+        <span className="hidden sm:inline">Add images</span>
       </Button>
 
-      <IconButton
-        label="New project"
-        icon={<FilePlus2 />}
+      <Button
+        size="sm"
+        variant="secondary"
+        title="New project"
+        icon={<FilePlus2 className="size-3.5" />}
         onClick={actions.newProject}
-      />
+      >
+        <span className="hidden sm:inline">New project</span>
+      </Button>
       <IconButton
         label="Open project"
         shortcut="Ctrl+O"
@@ -122,6 +128,7 @@ export function TopToolbar({ actions }: TopToolbarProps) {
       <IconButton
         label="Save as ZIP archive"
         icon={<FileArchive />}
+        className="hidden lg:inline-flex"
         onClick={() => void actions.saveProjectArchive()}
       />
 
@@ -147,7 +154,12 @@ export function TopToolbar({ actions }: TopToolbarProps) {
 
       {/* Right cluster --------------------------------------------------- */}
       <Tooltip label="Recent projects">
-        <Button size="sm" variant="ghost" onClick={() => openModal('recent')}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="hidden md:inline-flex"
+          onClick={() => openModal('recent')}
+        >
           Recent
         </Button>
       </Tooltip>
@@ -167,6 +179,7 @@ export function TopToolbar({ actions }: TopToolbarProps) {
         label="Keyboard shortcuts"
         shortcut="?"
         icon={<Keyboard />}
+        className="hidden md:inline-flex"
         onClick={() => openModal('shortcuts')}
       />
       <IconButton

@@ -55,16 +55,13 @@ export function FramesPanel({ actions, commands }: FramesPanelProps) {
             fullWidth
             variant="primary"
             icon={<Upload className="size-4" />}
-            onClick={() => void actions.pickAndImportZip()}
+            onClick={() => void actions.pickAndImportImages()}
           >
-            Import ZIP
-          </Button>
-          <Button fullWidth onClick={() => void actions.pickAndImportImages()}>
             Add image files
           </Button>
         </div>
         <p className="text-[11px] leading-relaxed text-faint">
-          Archives are sorted naturally, so <code className="font-mono">frame2.jpg</code> lands
+          Images are sorted naturally, so <code className="font-mono">frame2.jpg</code> lands
           before <code className="font-mono">frame10.jpg</code>. PNG, JPG, JPEG and WebP are
           supported.
         </p>

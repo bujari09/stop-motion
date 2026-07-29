@@ -4,7 +4,7 @@ import { useProjectStore } from '@/store/projectStore';
 import { toast, useUIStore } from '@/store/uiStore';
 import { assetStore } from '@/services/assetStore';
 import { audioEngine } from '@/services/audioEngine';
-import { importImageFiles, importZipArchive } from '@/services/zipImport';
+import { importImageFiles } from '@/services/zipImport';
 import {
   clearAutosave,
   loadProjectFile,
@@ -18,7 +18,6 @@ import { runExport } from '@/services/exportService';
 import { createAudioTrack } from '@/utils/factories';
 import { downloadBlob, isSupportedAudio, pickFiles } from '@/utils/file';
 import { pluralize } from '@/utils/format';
-import { MAX_FRAMES } from '@/utils/constants';
 
 /**
  * File-level commands: import, open, save, export.
@@ -31,43 +30,6 @@ export function useProjectActions() {
   const exportAbortRef = useRef<AbortController | null>(null);
 
   /* ------------------------------------------------------------- importing */
-
-  const importZip = useCallback(async (file: File) => {
-    const ui = useUIStore.getState();
-    ui.setImportProgress({ active: true, progress: 0, message: 'Reading archive…', skipped: [] });
-
-    try {
-      const { fps } = useProjectStore.getState().project.settings;
-      const result = await importZipArchive(file, {
-        fps,
-        onProgress: (progress, message) => ui.setImportProgress({ progress, message }),
-      });
-
-      if (result.frames.length === 0) {
-        toast.warning('No images found', 'The archive contains no PNG, JPG or WebP files.');
-        return;
-      }
-
-      useProjectStore.getState().addFrames(result.frames);
-      ui.setImportProgress({ skipped: result.skipped });
-      ui.setCurrentFrameIndex(0);
-
-      toast.success(
-        `Imported ${pluralize(result.frames.length, 'frame')}`,
-        [
-          result.truncated ? `Limited to the first ${MAX_FRAMES} images.` : '',
-          result.skipped.length ? `${result.skipped.length} unsupported file(s) skipped.` : '',
-        ]
-          .filter(Boolean)
-          .join(' ') || undefined,
-      );
-    } catch (error) {
-      if ((error as Error)?.name === 'AbortError') return;
-      toast.error('Import failed', (error as Error)?.message ?? 'The ZIP could not be read.');
-    } finally {
-      setTimeout(() => ui.resetImportProgress(), 600);
-    }
-  }, []);
 
   const importImages = useCallback(async (files: File[]) => {
     const ui = useUIStore.getState();
@@ -95,11 +57,6 @@ export function useProjectActions() {
       setTimeout(() => ui.resetImportProgress(), 400);
     }
   }, []);
-
-  const pickAndImportZip = useCallback(async () => {
-    const [file] = await pickFiles('.zip,application/zip');
-    if (file) await importZip(file);
-  }, [importZip]);
 
   const pickAndImportImages = useCallback(async () => {
     const files = await pickFiles('image/png,image/jpeg,image/webp', true);
@@ -198,6 +155,15 @@ export function useProjectActions() {
   }, []);
 
   const newProject = useCallback(() => {
+    // Starting fresh throws away whatever is open (including a session restored
+    // from autosave), so confirm while there is anything to lose.
+    const { project } = useProjectStore.getState();
+    const hasWork =
+      project.frames.length > 0 || project.texts.length > 0 || project.audio.length > 0;
+    if (hasWork && !window.confirm('Start a new project? The current one will be cleared.')) {
+      return;
+    }
+
     audioEngine.pauseAll();
     useProjectStore.getState().resetProject();
     useUIStore.getState().stop();
@@ -257,9 +223,7 @@ export function useProjectActions() {
   }, []);
 
   return {
-    importZip,
     importImages,
-    pickAndImportZip,
     pickAndImportImages,
     addAudioFiles,
     pickAndAddAudio,

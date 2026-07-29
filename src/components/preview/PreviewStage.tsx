@@ -60,17 +60,16 @@ export function PreviewStage({ actions }: PreviewStageProps) {
           <EmptyState
             icon={<FileImage />}
             title="Nothing on the timeline yet"
-            description="Import a ZIP of up to 60 images — they are sorted naturally, so frame2.jpg lands before frame10.jpg. You can also drop images or a project file anywhere in the window."
+            description="Add up to 60 images — they are sorted naturally, so frame2.jpg lands before frame10.jpg. You can also drop images or a project file anywhere in the window."
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button
                   variant="primary"
                   icon={<Upload className="size-4" />}
-                  onClick={() => void actions.pickAndImportZip()}
+                  onClick={() => void actions.pickAndImportImages()}
                 >
-                  Import ZIP
+                  Add images
                 </Button>
-                <Button onClick={() => void actions.pickAndImportImages()}>Add images</Button>
               </div>
             }
           />

@@ -1,12 +1,12 @@
 import {
   FileArchive,
   FileJson,
+  FilePlus2,
   FolderOpen,
   Image as ImageIcon,
   Info,
   Layers,
   Monitor,
-  Upload,
 } from 'lucide-react';
 import { getTotalDuration, useProjectStore } from '@/store/projectStore';
 import { useUIStore } from '@/store/uiStore';
@@ -250,14 +250,15 @@ export function ProjectPanel({ actions }: ProjectPanelProps) {
         <div className="grid gap-2">
           <Button
             fullWidth
-            variant="primary"
-            icon={<Upload className="size-4" />}
-            onClick={() => void actions.pickAndImportZip()}
+            variant="secondary"
+            icon={<FilePlus2 className="size-4" />}
+            onClick={actions.newProject}
           >
-            Import ZIP
+            New project
           </Button>
           <Button
             fullWidth
+            variant="primary"
             icon={<ImageIcon className="size-4" />}
             onClick={() => void actions.pickAndImportImages()}
           >

@@ -44,7 +44,7 @@ export const SHORTCUTS: ShortcutDefinition[] = [
 
   { keys: 'Ctrl+S', description: 'Save project', group: 'File' },
   { keys: 'Ctrl+O', description: 'Open project', group: 'File' },
-  { keys: 'Ctrl+I', description: 'Import ZIP', group: 'File' },
+  { keys: 'Ctrl+I', description: 'Add images', group: 'File' },
   { keys: 'Ctrl+E', description: 'Export', group: 'File' },
 
   { keys: 'F', description: 'Fullscreen preview', group: 'View' },
@@ -96,7 +96,7 @@ export function useKeyboardShortcuts(actions: ProjectActions): void {
             return;
           case 'i':
             event.preventDefault();
-            void actions.pickAndImportZip();
+            void actions.pickAndImportImages();
             return;
           case 'e':
             event.preventDefault();

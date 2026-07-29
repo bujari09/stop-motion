@@ -14,8 +14,8 @@ export function StatusBar() {
   const selectedCount = selection.kind === 'frames' ? selection.ids.length : 0;
 
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-line bg-surface px-3 text-[10px] text-faint">
-      <span className="flex items-center gap-1.5">
+    <footer className="flex h-6 shrink-0 items-center gap-3 overflow-hidden border-t border-line bg-surface px-3 text-[10px] text-faint">
+      <span className="flex shrink-0 items-center gap-1.5">
         <Info className="size-3" />
         {pluralize(frames.length, 'frame')} · {formatTimecode(getTotalDuration(frames))}
       </span>
@@ -30,12 +30,12 @@ export function StatusBar() {
 
       <span className="flex-1" />
 
-      <span className="flex items-center gap-1.5">
+      <span className="hidden shrink-0 items-center gap-1.5 md:flex">
         <HardDrive className="size-3" />
         Local only — nothing leaves your device
       </span>
 
-      <span className="flex items-center gap-1.5">
+      <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
         <Cloud className="size-3" />
         {dirty
           ? 'Autosave pending'

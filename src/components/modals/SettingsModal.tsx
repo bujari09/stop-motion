@@ -18,6 +18,8 @@ export function SettingsModal() {
   const setTheme = useUIStore((state) => state.setTheme);
   const snapEnabled = useUIStore((state) => state.snapEnabled);
   const setSnapEnabled = useUIStore((state) => state.setSnapEnabled);
+  const restoreSession = useUIStore((state) => state.restoreSession);
+  const setRestoreSession = useUIStore((state) => state.setRestoreSession);
   const timelineZoom = useUIStore((state) => state.timelineZoom);
   const setTimelineZoom = useUIStore((state) => state.setTimelineZoom);
   const resetProject = useProjectStore((state) => state.resetProject);
@@ -86,6 +88,13 @@ export function SettingsModal() {
           onChange={setSnapEnabled}
           label="Snap timeline"
           description="Align drags to frame boundaries."
+        />
+
+        <Switch
+          checked={restoreSession}
+          onChange={setRestoreSession}
+          label="Restore last session"
+          description="Reopen your previous project on startup. Turn off to always start blank."
         />
 
         <div className="rounded-md border border-line bg-surface-2 p-3">

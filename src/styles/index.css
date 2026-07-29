@@ -234,6 +234,16 @@
   user-select: none;
 }
 
+/* Horizontally scrollable chrome (e.g. the toolbar on narrow screens) that
+   should stay scrollable without a visible scrollbar eating vertical space. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

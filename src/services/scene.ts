@@ -22,6 +22,12 @@ export interface BuildSceneOptions {
   onionSkin?: boolean;
   /** Draw texts, effects and the watermark. */
   overlays?: boolean;
+  /**
+   * Play text entrance animations. Off (paused preview) shows every text at its
+   * final state so it can be seen and edited; on (playback / export) runs the
+   * fade/slide/typewriter entrances.
+   */
+  animateText?: boolean;
   watermarkBitmap?: ImageBitmap | null;
 }
 
@@ -91,6 +97,7 @@ export function buildScene({
   getBitmap,
   onionSkin = false,
   overlays = true,
+  animateText = true,
   watermarkBitmap = null,
 }: BuildSceneOptions): RenderScene {
   const { frames, settings } = { frames: project.frames, settings: project.settings };
@@ -149,7 +156,7 @@ export function buildScene({
         .filter((layer) => isTextVisible(layer, index))
         .map((layer) => ({
           layer,
-          progress: textProgress(layer, frames, starts, index, elapsedMs),
+          progress: animateText ? textProgress(layer, frames, starts, index, elapsedMs) : 1,
         }))
     : [];
 
