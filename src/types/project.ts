@@ -83,6 +83,13 @@ export const FRAME_EFFECTS = [
   'flash',
   'shake',
   'blur',
+  // Entrance / motion animations (grouped separately in the UI).
+  'bounce',
+  'spin',
+  'pulse',
+  'slide',
+  'wobble',
+  'float',
 ] as const;
 
 export type FrameEffectType = (typeof FRAME_EFFECTS)[number];

@@ -85,6 +85,8 @@ interface EffectState {
   flash: number;
   /** Cross-fade weight for the previous frame, 0–1. */
   crossfade: number;
+  /** Extra rotation in degrees, added on top of the frame's own rotation. */
+  rotation: number;
 }
 
 const NEUTRAL_EFFECT: EffectState = {
@@ -95,6 +97,7 @@ const NEUTRAL_EFFECT: EffectState = {
   blur: 0,
   flash: 0,
   crossfade: 0,
+  rotation: 0,
 };
 
 function directionVector(direction: Frame['effect']['direction']): [number, number] {
@@ -169,6 +172,51 @@ export function computeEffect(frame: Frame, progress: number): EffectState {
     }
     case 'blur': {
       state.blur = amount * 24 * (1 - easing.easeOut(clamp(t / 0.5, 0, 1)));
+      break;
+    }
+    case 'bounce': {
+      // Springs in from small with a single overshoot, fading in quickly.
+      state.alpha = clamp(t / 0.18, 0, 1);
+      const p = clamp(t / 0.55, 0, 1);
+      const start = 1 - 0.6 * amount;
+      state.scale = lerp(start, 1, easing.backOut(p));
+      break;
+    }
+    case 'spin': {
+      // Rotates and scales into place; Direction picks the spin sense.
+      const p = easing.easeOut(clamp(t / 0.7, 0, 1));
+      state.alpha = clamp(t / 0.3, 0, 1);
+      state.scale = lerp(0.5, 1, p);
+      const turns = 0.5 + amount;
+      const sense = dx < 0 || dy < 0 ? -1 : 1;
+      state.rotation = (1 - p) * 360 * turns * sense;
+      break;
+    }
+    case 'pulse': {
+      // Rhythmic breathing zoom across the whole frame.
+      state.scale = 1 + Math.sin(t * Math.PI * 4) * 0.05 * amount;
+      break;
+    }
+    case 'slide': {
+      const e = easing.easeOut(clamp(t / 0.6, 0, 1));
+      const travel = 0.15 + amount * 0.6;
+      state.offsetX = -dx * travel * (1 - e);
+      state.offsetY = -dy * travel * (1 - e);
+      state.alpha = clamp(t / 0.25, 0, 1);
+      // Slight headroom so the incoming edge doesn't bare the background.
+      state.scale = 1 + travel * (1 - e) * 0.5;
+      break;
+    }
+    case 'wobble': {
+      // Side-to-side tilt that decays to rest.
+      const decay = 1 - easing.easeOut(clamp(t / 0.85, 0, 1));
+      state.rotation = Math.sin(t * Math.PI * 6) * 9 * amount * decay;
+      break;
+    }
+    case 'float': {
+      // Gentle vertical drift with a barely-there breathe.
+      state.offsetY = Math.sin(t * Math.PI * 2) * 0.035 * amount;
+      state.scale = 1 + Math.sin(t * Math.PI * 2) * 0.01 * amount;
       break;
     }
     default:
@@ -295,7 +343,7 @@ export function drawFrameLayer(ctx: Ctx2D, layer: FrameLayer, options: DrawFrame
   ctx.globalAlpha = clamp(alpha, 0, 1);
   ctx.filter = buildFilterString(frame, options.applyEffects ? effect.blur : 0, scale);
   ctx.translate(centerX, centerY);
-  ctx.rotate((frame.transform.rotation * Math.PI) / 180);
+  ctx.rotate(((frame.transform.rotation + effect.rotation) * Math.PI) / 180);
   ctx.scale(frame.transform.flipH ? -1 : 1, frame.transform.flipV ? -1 : 1);
 
   const minSide = Math.min(width, height);

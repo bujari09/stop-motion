@@ -52,6 +52,12 @@ export const EFFECT_LABELS: Record<FrameEffectType, string> = {
   flash: 'Flash',
   shake: 'Shake',
   blur: 'Blur Transition',
+  bounce: 'Bounce In',
+  spin: 'Spin In',
+  pulse: 'Pulse',
+  slide: 'Slide In',
+  wobble: 'Wobble',
+  float: 'Float',
 };
 
 export const EFFECT_DESCRIPTIONS: Record<FrameEffectType, string> = {
@@ -64,7 +70,35 @@ export const EFFECT_DESCRIPTIONS: Record<FrameEffectType, string> = {
   flash: 'A single bright pop at the start of the frame.',
   shake: 'Handheld camera wobble.',
   blur: 'Resolve from blurred to sharp.',
+  bounce: 'Springs in from small with a bouncy overshoot.',
+  spin: 'Rotates and scales into place — set the spin with Direction.',
+  pulse: 'A gentle rhythmic zoom in and out, all the way through.',
+  slide: 'Slides in from the chosen Direction and settles.',
+  wobble: 'A playful side-to-side tilt that settles — great for stop-motion.',
+  float: 'Drifts up and down like it is gently floating.',
 };
+
+/** Frame effects grouped for the UI: classic transitions vs. motion animations. */
+export const FRAME_TRANSITION_EFFECTS: FrameEffectType[] = [
+  'none',
+  'fade',
+  'crossfade',
+  'zoom',
+  'pan',
+  'kenburns',
+  'flash',
+  'shake',
+  'blur',
+];
+
+export const FRAME_ANIMATION_EFFECTS: FrameEffectType[] = [
+  'bounce',
+  'spin',
+  'pulse',
+  'slide',
+  'wobble',
+  'float',
+];
 
 export const TEXT_ANIMATION_LABELS: Record<TextAnimation, string> = {
   none: 'None',
