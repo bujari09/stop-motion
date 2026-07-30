@@ -1,8 +1,8 @@
-import { Copy, Eye, EyeOff, Plus, Trash2, Type } from 'lucide-react';
+import { Copy, Eye, EyeOff, Plus, Smile, Trash2, Type } from 'lucide-react';
 import { useProjectStore } from '@/store/projectStore';
 import { useUIStore } from '@/store/uiStore';
 import { Button, EmptyState, IconButton, PanelSection } from '@/components/ui';
-import { TEXT_ANIMATION_LABELS } from '@/utils/constants';
+import { STICKER_EMOJIS, TEXT_ANIMATION_LABELS } from '@/utils/constants';
 import { cn } from '@/utils/cn';
 
 /** Text layer list. Editing happens in the properties panel on the right. */
@@ -23,8 +23,51 @@ export function TextPanel() {
     select({ kind: 'text', id });
   };
 
+  const handleAddEmoji = (emoji: string) => {
+    // Emojis are just big text layers, so they can be dragged, resized, rotated
+    // and animated anywhere on the video like any caption.
+    const id = addText({
+      content: emoji,
+      fontSize: 140,
+      bold: false,
+      align: 'center',
+      x: 0.5,
+      y: 0.5,
+      animation: 'pop',
+      endFrame: frameCount > 0 ? frameCount - 1 : null,
+    });
+    select({ kind: 'text', id });
+  };
+
+  const timingLabel = (layer: { startMs?: number; endMs?: number | null; startFrame: number; endFrame: number | null }) => {
+    if (typeof layer.startMs === 'number') {
+      const end = layer.endMs == null ? 'end' : `${(layer.endMs / 1000).toFixed(1)}s`;
+      return `${(layer.startMs / 1000).toFixed(1)}s–${end}`;
+    }
+    return `frames ${layer.startFrame + 1}–${layer.endFrame === null ? 'end' : layer.endFrame + 1}`;
+  };
+
   return (
     <div>
+      <PanelSection title="Emojis & stickers" icon={<Smile />}>
+        <p className="text-[11px] leading-relaxed text-faint">
+          Tap one to drop it on the video — then drag, resize and spin it anywhere.
+        </p>
+        <div className="grid grid-cols-8 gap-1">
+          {STICKER_EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => handleAddEmoji(emoji)}
+              title="Add to video"
+              className="flex aspect-square items-center justify-center rounded-sm text-lg transition-colors hover:bg-surface-2"
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      </PanelSection>
+
       <PanelSection title="Text layers" icon={<Type />}>
         <Button fullWidth variant="primary" icon={<Plus className="size-4" />} onClick={handleAdd}>
           Add text layer
@@ -60,8 +103,7 @@ export function TextPanel() {
                         {layer.content.split('\n')[0] || 'Empty layer'}
                       </span>
                       <span className="block truncate text-[10px] text-faint">
-                        {TEXT_ANIMATION_LABELS[layer.animation]} · frames {layer.startFrame + 1}–
-                        {layer.endFrame === null ? 'end' : layer.endFrame + 1}
+                        {TEXT_ANIMATION_LABELS[layer.animation]} · {timingLabel(layer)}
                       </span>
                     </button>
 

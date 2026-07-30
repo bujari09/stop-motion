@@ -3,6 +3,7 @@ import { useProjectStore } from '@/store/projectStore';
 import { useUIStore } from '@/store/uiStore';
 import { onPlayheadTick, playhead } from '@/store/playhead';
 import { assetStore } from '@/services/assetStore';
+import { videoSource } from '@/services/videoSource';
 import { renderScene } from '@/services/renderer';
 import { buildScene } from '@/services/scene';
 import { useResizeObserver } from '@/hooks/useResizeObserver';
@@ -36,6 +37,7 @@ export function PreviewCanvas({ className }: { className?: string }) {
 
   const currentFrameIndex = useUIStore((state) => state.currentFrameIndex);
   const isPlaying = useUIStore((state) => state.isPlaying);
+  const speed = useUIStore((state) => state.speed);
   const onionEnabled = project.settings.onionSkin.enabled;
 
   // Entrance animations only play back live; a paused preview shows the final
@@ -43,6 +45,8 @@ export function PreviewCanvas({ className }: { className?: string }) {
   // ref because `draw` runs off the imperative playhead tick, not React state.
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
 
   // The canvas' on-screen box, computed the same way `draw` sizes the canvas.
   // Sharing this with the text overlay is what keeps the drag boxes aligned to
@@ -59,8 +63,25 @@ export function PreviewCanvas({ className }: { className?: string }) {
   const requestRedrawRef = useRef<() => void>(() => undefined);
 
   /** Cache-first bitmap lookup; misses are decoded in the background. */
-  const resolveBitmap = useCallback((assetId: string | null): ImageBitmap | null => {
+  const resolveBitmap = useCallback((assetId: string | null): CanvasImageSource | null => {
     if (!assetId || failedRef.current.has(assetId)) return null;
+
+    // Video clips draw the live element (positioned by `syncActiveVideo`), with
+    // the poster as a fallback until the first frame decodes.
+    if (assetStore.getMeta(assetId)?.kind === 'video') {
+      const element = videoSource.peek(assetId);
+      if (element) return element;
+      const poster = assetStore.peekPreviewBitmap(assetId);
+      if (poster) return poster;
+      if (!pendingRef.current.has(assetId)) {
+        pendingRef.current.add(assetId);
+        void assetStore.getPreviewBitmap(assetId).then(() => {
+          pendingRef.current.delete(assetId);
+          requestRedrawRef.current();
+        });
+      }
+      return null;
+    }
 
     const cached = assetStore.peekPreviewBitmap(assetId);
     if (cached) return cached;
@@ -87,10 +108,21 @@ export function PreviewCanvas({ className }: { className?: string }) {
     const currentProject = projectRef.current;
     if (!canvas || size.width === 0 || size.height === 0) return;
 
+    const currentFrame = currentProject.frames[playhead.index];
+
+    // Position the live video for the clip under the playhead (and pause any
+    // other video). Done before drawing so `resolveBitmap` returns a ready frame.
+    if (currentFrame?.source === 'video' && currentFrame.assetId) {
+      const timeSec = (currentFrame.trimStartMs ?? 0) / 1000 + playhead.elapsed / 1000;
+      videoSource.syncToTime(currentFrame.assetId, timeSec, isPlayingRef.current, speedRef.current);
+      videoSource.pauseExcept(currentFrame.assetId);
+    } else {
+      videoSource.pauseExcept(null);
+    }
+
     // If the frame's image hasn't been decoded yet, keep the previous painting
     // on screen rather than flashing the empty background. `resolveBitmap`
     // kicks off the decode and asks for a redraw when it lands.
-    const currentFrame = currentProject.frames[playhead.index];
     if (
       currentFrame?.assetId &&
       hasPaintedRef.current &&
@@ -133,8 +165,10 @@ export function PreviewCanvas({ className }: { className?: string }) {
         onionSkin: true,
         overlays: true,
         animateText: isPlayingRef.current,
+        // The watermark is always an image asset, so its resolved source is an
+        // ImageBitmap; narrow it for the watermark-specific draw path.
         watermarkBitmap: currentProject.settings.watermark.assetId
-          ? resolveBitmap(currentProject.settings.watermark.assetId)
+          ? (resolveBitmap(currentProject.settings.watermark.assetId) as ImageBitmap | null)
           : null,
       }),
     );
@@ -161,6 +195,16 @@ export function PreviewCanvas({ className }: { className?: string }) {
 
   // Redraw on every playback tick (sub-frame progress drives the effects).
   useEffect(() => onPlayheadTick(() => draw()), [draw]);
+
+  // A video repaints the canvas whenever it decodes/finishes a seek; pause every
+  // element when the preview unmounts so no audio/decoding lingers.
+  useEffect(() => {
+    videoSource.onFrame(() => scheduleDraw());
+    return () => {
+      videoSource.onFrame(null);
+      videoSource.pauseAll();
+    };
+  }, [scheduleDraw]);
 
   // Opening another project may reuse asset ids that are now available again.
   useEffect(() => {

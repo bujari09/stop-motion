@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { extensionOf, isSupportedAudio, isSupportedImage } from '@/utils/file';
+import { extensionOf, isSupportedAudio, isSupportedImage, isSupportedVideo } from '@/utils/file';
 
 export interface DropHandlers {
   onImages?: (files: File[]) => void;
   onAudio?: (files: File[]) => void;
+  onVideo?: (file: File) => void;
   onProject?: (file: File) => void;
 }
 
 /**
  * Window-level drag & drop with content routing.
  *
- * A `.smproj`/`.json` opens a project, loose images append frames and audio
- * files become tracks — the user never has to pick the right target first.
+ * A `.smproj`/`.json` opens a project, a video is decoded into frames, loose
+ * images append frames and audio files become tracks — the user never has to
+ * pick the right target first.
  */
 export function useDropZone(handlers: DropHandlers) {
   const [isDragging, setIsDragging] = useState(false);
@@ -26,11 +28,13 @@ export function useDropZone(handlers: DropHandlers) {
       const ext = extensionOf(file.name);
       return ext === 'smproj' || (ext === 'json' && file.name.includes('smproj')) || ext === 'json';
     });
+    const video = files.find((file) => isSupportedVideo(file.name));
     const images = files.filter((file) => isSupportedImage(file.name));
     const audio = files.filter((file) => isSupportedAudio(file.name));
 
     if (project) handlersRef.current.onProject?.(project);
 
+    if (video) handlersRef.current.onVideo?.(video);
     if (images.length) handlersRef.current.onImages?.(images);
     if (audio.length) handlersRef.current.onAudio?.(audio);
   }, []);

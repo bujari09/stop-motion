@@ -100,6 +100,16 @@ export const FRAME_ANIMATION_EFFECTS: FrameEffectType[] = [
   'float',
 ];
 
+/** Kid-friendly emoji stickers offered in the Text panel. */
+export const STICKER_EMOJIS = [
+  '😀', '😎', '😍', '🤩', '😂', '🥳', '😜', '😮',
+  '👍', '👏', '🙌', '💪', '❤️', '🔥', '⭐', '✨',
+  '🌈', '⚡', '🎉', '🎈', '🎁', '🏆', '👑', '💎',
+  '🚀', '⚽', '🏀', '🎮', '🐶', '🐱', '🦄', '🐢',
+  '☀️', '🌙', '☁️', '🍕', '🍔', '🍦', '🍩', '💯',
+  '✅', '❓', '❗', '💥', '💫', '🎵', '🎶', '🌟',
+] as const;
+
 export const TEXT_ANIMATION_LABELS: Record<TextAnimation, string> = {
   none: 'None',
   fade: 'Fade',

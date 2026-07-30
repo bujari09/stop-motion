@@ -13,6 +13,7 @@ import {
   Sun,
   Undo2,
   Upload,
+  Video,
   Keyboard,
 } from 'lucide-react';
 import { selectCanRedo, selectCanUndo, useProjectStore } from '@/store/projectStore';
@@ -102,6 +103,16 @@ export function TopToolbar({ actions }: TopToolbarProps) {
         onClick={() => void actions.pickAndImportImages()}
       >
         <span className="hidden sm:inline">Add images</span>
+      </Button>
+
+      <Button
+        size="sm"
+        variant="secondary"
+        title="Add a video clip"
+        icon={<Video className="size-3.5" />}
+        onClick={() => void actions.pickAndImportVideo()}
+      >
+        <span className="hidden sm:inline">Add video</span>
       </Button>
 
       <Button

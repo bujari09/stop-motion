@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { FileImage, Film, Upload } from 'lucide-react';
+import { FileImage, Film, Upload, Video } from 'lucide-react';
 import { useProjectStore } from '@/store/projectStore';
 import { useUIStore } from '@/store/uiStore';
 import { Button, EmptyState, Progress } from '@/components/ui';
@@ -60,7 +60,7 @@ export function PreviewStage({ actions }: PreviewStageProps) {
           <EmptyState
             icon={<FileImage />}
             title="Nothing on the timeline yet"
-            description="Add up to 60 images — they are sorted naturally, so frame2.jpg lands before frame10.jpg. You can also drop images or a project file anywhere in the window."
+            description="Add images or a video to get started — a video drops in as a real clip you can trim, move and animate. You can also drop files anywhere in the window."
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button
@@ -69,6 +69,12 @@ export function PreviewStage({ actions }: PreviewStageProps) {
                   onClick={() => void actions.pickAndImportImages()}
                 >
                   Add images
+                </Button>
+                <Button
+                  icon={<Video className="size-4" />}
+                  onClick={() => void actions.pickAndImportVideo()}
+                >
+                  Add video
                 </Button>
               </div>
             }

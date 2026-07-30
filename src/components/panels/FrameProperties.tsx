@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   Crop,
+  Film,
   FlipHorizontal,
   FlipVertical,
   Move,
@@ -16,6 +17,7 @@ import {
 import type { Frame } from '@/types';
 import { selectCanRedo, selectCanUndo, useProjectStore } from '@/store/projectStore';
 import type { FramePatch } from '@/store/projectStore';
+import { assetStore } from '@/services/assetStore';
 import {
   Button,
   ColorField,
@@ -61,6 +63,13 @@ export function FrameProperties({ frames }: FramePropertiesProps) {
 
   const { transform, filters, border, shadow } = primary;
   const crop = transform.crop;
+
+  const isVideo = primary.source === 'video';
+  const sourceDurationMs =
+    isVideo && primary.assetId
+      ? Math.round((assetStore.getMeta(primary.assetId)?.duration ?? 0) * 1000)
+      : 0;
+  const trimStart = primary.trimStartMs ?? 0;
 
   return (
     <div>
@@ -121,6 +130,38 @@ export function FrameProperties({ frames }: FramePropertiesProps) {
           />
         )}
       </PanelSection>
+
+      {/* Video clip trim ------------------------------------------------- */}
+      {isVideo && sourceDurationMs > 0 && frames.length === 1 && (
+        <PanelSection title="Video clip" icon={<Film />}>
+          <p className="text-[11px] leading-relaxed text-faint">
+            Real video clip — full length {formatDuration(sourceDurationMs)}. Trim it by moving
+            Start and Length; every effect and animation still applies.
+          </p>
+          <Slider
+            label="Start"
+            min={0}
+            max={Math.max(0, sourceDurationMs - 100)}
+            step={50}
+            value={trimStart}
+            format={(value) => formatDuration(value)}
+            onChange={(start) => {
+              patch({ frame: { trimStartMs: start } }, 'video:start');
+              const maxLen = sourceDurationMs - start;
+              if (primary.durationMs > maxLen) setFrameDuration(ids, Math.max(100, maxLen));
+            }}
+          />
+          <Slider
+            label="Length"
+            min={100}
+            max={Math.max(100, sourceDurationMs - trimStart)}
+            step={50}
+            value={Math.min(primary.durationMs, sourceDurationMs - trimStart)}
+            format={(value) => formatDuration(value)}
+            onChange={(length) => setFrameDuration(ids, length)}
+          />
+        </PanelSection>
+      )}
 
       {/* Transform ------------------------------------------------------- */}
       <PanelSection title="Transform" icon={<Move />}>

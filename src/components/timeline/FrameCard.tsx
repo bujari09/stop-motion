@@ -1,5 +1,5 @@
 import { memo, useMemo, type DragEvent, type MouseEvent } from 'react';
-import { Copy, EyeOff, StickyNote, Trash2 } from 'lucide-react';
+import { Copy, EyeOff, StickyNote, Trash2, Video } from 'lucide-react';
 import type { Frame } from '@/types';
 import { useThumbnail } from '@/hooks/useThumbnail';
 import { useInViewport } from '@/hooks/useInViewport';
@@ -144,6 +144,14 @@ function FrameCardComponent({
 
         {/* Badges -------------------------------------------------------- */}
         <div className="absolute bottom-1 left-1 flex gap-1">
+          {frame.source === 'video' && (
+            <span
+              title="Video clip"
+              className="flex size-4 items-center justify-center rounded-xs bg-black/60 text-info"
+            >
+              <Video className="size-2.5" />
+            </span>
+          )}
           {frame.note && (
             <span
               title={frame.note}

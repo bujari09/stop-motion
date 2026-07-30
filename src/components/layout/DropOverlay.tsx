@@ -17,8 +17,8 @@ export function DropOverlay({ visible }: { visible: boolean }) {
             <UploadCloud className="size-8 text-accent" />
             <p className="text-sm font-medium text-fg">Drop to add to your project</p>
             <p className="max-w-xs text-center text-xs text-faint">
-              Images are appended as frames · MP3/WAV/OGG become audio tracks · .smproj files open
-              a project
+              Videos drop in as clips · images are appended · MP3/WAV/OGG become audio tracks ·
+              .smproj files open a project
             </p>
           </div>
         </motion.div>

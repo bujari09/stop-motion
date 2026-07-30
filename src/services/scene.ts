@@ -10,7 +10,7 @@ import { clamp } from '@/utils/math';
  * That is what guarantees "what you see is what you render".
  */
 
-export type BitmapResolver = (assetId: AssetId | null) => ImageBitmap | null;
+export type BitmapResolver = (assetId: AssetId | null) => CanvasImageSource | null;
 
 export interface BuildSceneOptions {
   project: Project;
@@ -65,8 +65,26 @@ export function timeToFrame(
   return { index: last, elapsedMs: frames[last]?.durationMs ?? 0 };
 }
 
-function isTextVisible(layer: TextLayer, frameIndex: number): boolean {
+/**
+ * Whether a text layer is on screen at a playhead position. Prefers time-based
+ * timing (`startMs`/`endMs`) when present, falling back to the frame window for
+ * older documents.
+ */
+export function isTextVisible(
+  layer: TextLayer,
+  frames: Frame[],
+  frameIndex: number,
+  elapsedMs = 0,
+): boolean {
   if (!layer.visible) return false;
+
+  if (typeof layer.startMs === 'number') {
+    const time = getPlayheadTime(frames, frameIndex, elapsedMs);
+    if (time < layer.startMs) return false;
+    if (layer.endMs != null && time > layer.endMs) return false;
+    return true;
+  }
+
   if (frameIndex < layer.startFrame) return false;
   return layer.endFrame === null || frameIndex <= layer.endFrame;
 }
@@ -84,9 +102,11 @@ function textProgress(
 ): number {
   if (layer.animation === 'none' || layer.animationDurationMs <= 0) return 1;
 
-  const startIndex = clamp(layer.startFrame, 0, Math.max(0, frames.length - 1));
-  const layerStart = starts[startIndex] ?? 0;
   const now = (starts[frameIndex] ?? 0) + elapsedMs;
+  const layerStart =
+    typeof layer.startMs === 'number'
+      ? layer.startMs
+      : (starts[clamp(layer.startFrame, 0, Math.max(0, frames.length - 1))] ?? 0);
   return clamp((now - layerStart) / layer.animationDurationMs, 0, 1);
 }
 
@@ -153,7 +173,7 @@ export function buildScene({
   const starts = getFrameStartTimes(frames);
   const texts: TextRenderItem[] = overlays
     ? project.texts
-        .filter((layer) => isTextVisible(layer, index))
+        .filter((layer) => isTextVisible(layer, frames, index, elapsedMs))
         .map((layer) => ({
           layer,
           progress: animateText ? textProgress(layer, frames, starts, index, elapsedMs) : 1,

@@ -106,8 +106,15 @@ export interface Frame {
   id: FrameId;
   /** `null` for blank/solid-colour frames. */
   assetId: AssetId | null;
+  /**
+   * What the clip's pixels come from. `image` (default/undefined) draws a still;
+   * `video` draws the live frame of a video asset seeked to the playhead.
+   */
+  source?: 'image' | 'video';
+  /** Video clips only: offset into the source video where this clip starts, ms. */
+  trimStartMs?: number;
   name: string;
-  /** How long this frame is held, in milliseconds. */
+  /** How long this frame is held, in milliseconds. For video, the clip length. */
   durationMs: number;
   transform: FrameTransform;
   filters: FrameFilters;
@@ -165,6 +172,14 @@ export interface TextLayer {
   startFrame: number;
   /** Last frame index (inclusive); `null` means "through the end". */
   endFrame: number | null;
+  /**
+   * Time-based visibility, in ms from the movie start. When `startMs` is set it
+   * takes precedence over the frame-based window above — which is what makes
+   * text usable over long video clips (one clip is a single "frame").
+   */
+  startMs?: number;
+  /** End time in ms; `null`/undefined means "through the end". */
+  endMs?: number | null;
   visible: boolean;
   locked: boolean;
 }
@@ -250,7 +265,7 @@ export interface Project {
 /* Assets                                                                     */
 /* -------------------------------------------------------------------------- */
 
-export type AssetKind = 'image' | 'audio';
+export type AssetKind = 'image' | 'audio' | 'video';
 
 export interface AssetMeta {
   id: AssetId;

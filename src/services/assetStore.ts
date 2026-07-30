@@ -62,6 +62,17 @@ class AssetStore {
       const size = await probeImageSize(blob);
       record.width = size.width;
       record.height = size.height;
+    } else if (options.kind === 'video') {
+      const probe = await probeVideo(blob);
+      record.width = probe.width;
+      record.height = probe.height;
+      record.duration = probe.duration;
+      // Seed the preview cache with the poster so the timeline card and the
+      // canvas have something to draw before the <video> element is ready.
+      if (probe.poster) {
+        this.previewCache.set(id, { bitmap: probe.poster, touched: ++this.tick });
+        this.evictPreviews();
+      }
     } else {
       record.duration = await probeAudioDuration(blob);
     }
@@ -142,7 +153,18 @@ class AssetStore {
     }
 
     const record = this.records.get(id);
-    if (!record || record.kind !== 'image') return null;
+    if (!record) return null;
+
+    // Video posters are decoded lazily (e.g. after a reload seeded no cache).
+    if (record.kind === 'video') {
+      const probe = await probeVideo(record.blob);
+      if (!probe.poster) return null;
+      this.previewCache.set(id, { bitmap: probe.poster, touched: ++this.tick });
+      this.evictPreviews();
+      return probe.poster;
+    }
+
+    if (record.kind !== 'image') return null;
 
     const key = `preview:${id}`;
     let pending = this.inflight.get(key);
@@ -177,7 +199,17 @@ class AssetStore {
    */
   async getFullBitmap(id: AssetId): Promise<ImageBitmap | null> {
     const record = this.records.get(id);
-    if (!record || record.kind !== 'image') return null;
+    if (!record) return null;
+
+    // Video export currently falls back to the clip's poster; the caller owns
+    // (and closes) the bitmap, so hand back a fresh decode rather than the
+    // shared cache entry.
+    if (record.kind === 'video') {
+      const probe = await probeVideo(record.blob);
+      return probe.poster;
+    }
+
+    if (record.kind !== 'image') return null;
     try {
       return await decodeBitmap(record.blob, Infinity);
     } catch {
@@ -299,6 +331,85 @@ async function probeImageSize(blob: Blob): Promise<{ width: number; height: numb
   } catch {
     return { width: 0, height: 0 };
   }
+}
+
+interface VideoProbe {
+  duration: number;
+  width: number;
+  height: number;
+  poster: ImageBitmap | null;
+}
+
+/** Reads a video's dimensions/length and grabs a poster frame near the start. */
+async function probeVideo(blob: Blob): Promise<VideoProbe> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(blob);
+    const video = document.createElement('video');
+    video.preload = 'auto';
+    video.muted = true;
+    video.playsInline = true;
+    video.crossOrigin = 'anonymous';
+
+    let settled = false;
+    const cleanup = () => {
+      URL.revokeObjectURL(url);
+      video.removeAttribute('src');
+      try {
+        video.load();
+      } catch {
+        /* ignore */
+      }
+    };
+
+    const finish = async () => {
+      if (settled) return;
+      settled = true;
+      const width = video.videoWidth || 0;
+      const height = video.videoHeight || 0;
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+
+      let poster: ImageBitmap | null = null;
+      try {
+        if (width > 0 && height > 0) {
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, width, height);
+            poster = await createImageBitmap(canvas);
+          }
+        }
+      } catch {
+        poster = null;
+      }
+
+      cleanup();
+      resolve({ duration, width, height, poster });
+    };
+
+    video.onloadeddata = () => {
+      // Seek a hair past the start so the poster isn't a black leader frame.
+      const target = Math.min(0.1, (video.duration || 0) / 2);
+      video.onseeked = () => void finish();
+      try {
+        video.currentTime = target;
+      } catch {
+        void finish();
+      }
+      // Guard against engines that never fire `seeked`.
+      window.setTimeout(() => void finish(), 1500);
+    };
+
+    video.onerror = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({ duration: 0, width: 0, height: 0, poster: null });
+    };
+
+    video.src = url;
+  });
 }
 
 async function probeAudioDuration(blob: Blob): Promise<number> {

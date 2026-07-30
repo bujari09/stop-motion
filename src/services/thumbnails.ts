@@ -48,10 +48,17 @@ class ThumbnailService {
 
   private async generate(assetId: AssetId): Promise<string | null> {
     const record = assetStore.get(assetId);
-    if (!record || record.kind !== 'image') return null;
+    if (!record || (record.kind !== 'image' && record.kind !== 'video')) return null;
 
     try {
-      const source = await createImageBitmap(record.blob);
+      // Videos have no still blob to decode — reuse the poster the asset store
+      // already produced for the canvas.
+      const source =
+        record.kind === 'video'
+          ? await assetStore.getPreviewBitmap(assetId)
+          : await createImageBitmap(record.blob);
+      if (!source) return null;
+
       const ratio = THUMB_HEIGHT / source.height;
       const width = Math.max(1, Math.round(source.width * ratio));
       const height = THUMB_HEIGHT;
@@ -61,14 +68,17 @@ class ThumbnailService {
         | CanvasRenderingContext2D
         | OffscreenCanvasRenderingContext2D
         | null;
+      // The video poster is shared with the preview cache — never close it here;
+      // only the freshly-decoded image bitmap is ours to release.
+      const owned = record.kind === 'image';
       if (!ctx) {
-        source.close();
+        if (owned) source.close();
         return null;
       }
 
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(source, 0, 0, width, height);
-      source.close();
+      if (owned) source.close();
 
       const blob = await canvasToBlob(canvas);
       if (!blob) return null;

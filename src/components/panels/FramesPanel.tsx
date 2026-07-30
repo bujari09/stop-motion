@@ -12,6 +12,7 @@ import {
   Shuffle,
   Trash2,
   Upload,
+  Video,
 } from 'lucide-react';
 import { useProjectStore } from '@/store/projectStore';
 import { useUIStore } from '@/store/uiStore';
@@ -59,11 +60,18 @@ export function FramesPanel({ actions, commands }: FramesPanelProps) {
           >
             Add image files
           </Button>
+          <Button
+            fullWidth
+            icon={<Video className="size-4" />}
+            onClick={() => void actions.pickAndImportVideo()}
+          >
+            Add video
+          </Button>
         </div>
         <p className="text-[11px] leading-relaxed text-faint">
           Images are sorted naturally, so <code className="font-mono">frame2.jpg</code> lands
-          before <code className="font-mono">frame10.jpg</code>. PNG, JPG, JPEG and WebP are
-          supported.
+          before <code className="font-mono">frame10.jpg</code>. A video is added as one real clip
+          you can trim, move and animate.
         </p>
       </PanelSection>
 

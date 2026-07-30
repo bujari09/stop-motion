@@ -5,6 +5,7 @@ import { toast, useUIStore } from '@/store/uiStore';
 import { assetStore } from '@/services/assetStore';
 import { audioEngine } from '@/services/audioEngine';
 import { importImageFiles } from '@/services/zipImport';
+import { importVideoAsClip } from '@/services/videoImport';
 import {
   clearAutosave,
   loadProjectFile,
@@ -16,7 +17,7 @@ import {
 } from '@/services/projectIO';
 import { runExport } from '@/services/exportService';
 import { createAudioTrack } from '@/utils/factories';
-import { downloadBlob, isSupportedAudio, pickFiles } from '@/utils/file';
+import { downloadBlob, isSupportedAudio, pickFiles, VIDEO_ACCEPT } from '@/utils/file';
 import { pluralize } from '@/utils/format';
 
 /**
@@ -62,6 +63,33 @@ export function useProjectActions() {
     const files = await pickFiles('image/png,image/jpeg,image/webp', true);
     if (files.length) await importImages(files);
   }, [importImages]);
+
+  const importVideo = useCallback(async (file: File) => {
+    const ui = useUIStore.getState();
+    ui.setImportProgress({ active: true, progress: 0, message: 'Adding video…', skipped: [] });
+
+    try {
+      const { frame } = await importVideoAsClip(file, (progress, message) =>
+        ui.setImportProgress({ progress, message }),
+      );
+
+      useProjectStore.getState().addFrames([frame]);
+      const index = useProjectStore.getState().project.frames.length - 1;
+      ui.setCurrentFrameIndex(Math.max(0, index));
+
+      toast.success('Video added', 'Trim, move, filter and animate it like any clip.');
+    } catch (error) {
+      if ((error as Error)?.name === 'AbortError') return;
+      toast.error('Video import failed', (error as Error)?.message ?? 'The video could not be read.');
+    } finally {
+      setTimeout(() => ui.resetImportProgress(), 400);
+    }
+  }, []);
+
+  const pickAndImportVideo = useCallback(async () => {
+    const [file] = await pickFiles(VIDEO_ACCEPT);
+    if (file) await importVideo(file);
+  }, [importVideo]);
 
   /* ----------------------------------------------------------------- audio */
 
@@ -225,6 +253,8 @@ export function useProjectActions() {
   return {
     importImages,
     pickAndImportImages,
+    importVideo,
+    pickAndImportVideo,
     addAudioFiles,
     pickAndAddAudio,
     openProject,

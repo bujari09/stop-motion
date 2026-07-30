@@ -127,6 +127,29 @@ export function createFrame({
   };
 }
 
+export interface CreateVideoFrameOptions {
+  assetId: AssetId;
+  name?: string;
+  /** Clip length on the timeline, ms (defaults to the whole source). */
+  durationMs: number;
+  /** Offset into the source video, ms. */
+  trimStartMs?: number;
+}
+
+/** A timeline clip whose pixels come from a live video element. */
+export function createVideoFrame({
+  assetId,
+  name = 'Video',
+  durationMs,
+  trimStartMs = 0,
+}: CreateVideoFrameOptions): Frame {
+  return {
+    ...createFrame({ assetId, name, durationMs }),
+    source: 'video',
+    trimStartMs,
+  };
+}
+
 /** Deep clone of a frame with a fresh id — used by duplicate & copy/paste. */
 export function cloneFrame(frame: Frame, nameSuffix = ''): Frame {
   return {
@@ -162,6 +185,9 @@ export function createTextLayer(overrides: Partial<TextLayer> = {}): TextLayer {
     animationDurationMs: 600,
     startFrame: 0,
     endFrame: null,
+    // New text is timed in real time (whole movie) so it works over video clips.
+    startMs: 0,
+    endMs: null,
     visible: true,
     locked: false,
     ...overrides,

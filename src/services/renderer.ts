@@ -14,9 +14,25 @@ import { hexToRgba } from '@/utils/color';
 
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
+/** Intrinsic pixel size of any drawable source (video element or bitmap). */
+function intrinsicSize(
+  src: CanvasImageSource | null,
+  fallbackW: number,
+  fallbackH: number,
+): { width: number; height: number } {
+  if (!src) return { width: fallbackW, height: fallbackH };
+  const video = src as HTMLVideoElement;
+  if (typeof video.videoWidth === 'number' && video.videoWidth > 0) {
+    return { width: video.videoWidth, height: video.videoHeight };
+  }
+  const bitmap = src as ImageBitmap;
+  return { width: bitmap.width || fallbackW, height: bitmap.height || fallbackH };
+}
+
 export interface FrameLayer {
   frame: Frame;
-  bitmap: ImageBitmap | null;
+  /** Any drawable source — a decoded still or a live video element. */
+  bitmap: CanvasImageSource | null;
   /** 0–1 progress through this frame's own duration. */
   progress: number;
   /** Extra multiplier applied on top of the frame's own opacity (onion skin). */
@@ -320,8 +336,9 @@ export function drawFrameLayer(ctx: Ctx2D, layer: FrameLayer, options: DrawFrame
 
   // ---- source rectangle (crop) ------------------------------------------
   const crop = frame.transform.crop;
-  const intrinsicW = bitmap?.width ?? width;
-  const intrinsicH = bitmap?.height ?? height;
+  const intrinsic = intrinsicSize(bitmap, width, height);
+  const intrinsicW = intrinsic.width;
+  const intrinsicH = intrinsic.height;
   const sx = crop ? crop.x * intrinsicW : 0;
   const sy = crop ? crop.y * intrinsicH : 0;
   const sw = crop ? crop.width * intrinsicW : intrinsicW;

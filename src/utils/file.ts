@@ -56,6 +56,7 @@ export function extensionOf(name: string): string {
 
 export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'] as const;
 export const AUDIO_EXTENSIONS = ['mp3', 'wav', 'ogg'] as const;
+export const VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm', 'm4v', 'avi', 'mkv'] as const;
 
 export function isSupportedImage(name: string): boolean {
   return (IMAGE_EXTENSIONS as readonly string[]).includes(extensionOf(name));
@@ -64,6 +65,13 @@ export function isSupportedImage(name: string): boolean {
 export function isSupportedAudio(name: string): boolean {
   return (AUDIO_EXTENSIONS as readonly string[]).includes(extensionOf(name));
 }
+
+export function isSupportedVideo(name: string): boolean {
+  return (VIDEO_EXTENSIONS as readonly string[]).includes(extensionOf(name));
+}
+
+/** File-picker accept string covering every video container we can import. */
+export const VIDEO_ACCEPT = 'video/*,.mp4,.mov,.webm,.m4v,.avi,.mkv';
 
 /** Maps a file extension to the MIME type browsers expect for decoding. */
 export function mimeFromExtension(name: string): string {

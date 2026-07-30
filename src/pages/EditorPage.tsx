@@ -39,6 +39,7 @@ export function EditorPage() {
 
   const { isDragging } = useDropZone({
     onImages: (files) => void actions.importImages(files),
+    onVideo: (file) => void actions.importVideo(file),
     onAudio: (files) => void actions.addAudioFiles(files),
     onProject: (file) => void actions.openProject(file),
   });

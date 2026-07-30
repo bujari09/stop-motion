@@ -1,12 +1,11 @@
 import { AlignCenter, AlignLeft, AlignRight, Bold, Clock, Italic, Move, Sparkles, Type, Underline } from 'lucide-react';
 import type { TextLayer } from '@/types';
 import { TEXT_ANIMATIONS } from '@/types';
-import { useProjectStore } from '@/store/projectStore';
+import { getTotalDuration, useProjectStore } from '@/store/projectStore';
 import {
   ColorField,
   Field,
   IconButton,
-  NumberInput,
   PanelSection,
   Select,
   Slider,
@@ -22,7 +21,7 @@ interface TextPropertiesProps {
 /** Full editor for one text layer. */
 export function TextProperties({ layer }: TextPropertiesProps) {
   const updateText = useProjectStore((state) => state.updateText);
-  const frameCount = useProjectStore((state) => state.project.frames.length);
+  const totalMs = useProjectStore((state) => getTotalDuration(state.project.frames));
 
   const patch = (value: Partial<TextLayer>, historyKey?: string) =>
     updateText(layer.id, value, historyKey ? { historyKey } : { historyKey: `text:${layer.id}` });
@@ -203,32 +202,57 @@ export function TextProperties({ layer }: TextPropertiesProps) {
       </PanelSection>
 
       <PanelSection title="Timing" icon={<Clock />}>
-        <div className="grid grid-cols-2 gap-2">
-          <Field label="First frame">
-            <NumberInput
-              value={layer.startFrame + 1}
-              min={1}
-              max={Math.max(1, frameCount)}
-              onChange={(value) => patch({ startFrame: Math.max(0, value - 1) })}
-            />
-          </Field>
-          <Field label="Last frame">
-            <NumberInput
-              value={layer.endFrame === null ? frameCount : layer.endFrame + 1}
-              min={1}
-              max={Math.max(1, frameCount)}
-              onChange={(value) => patch({ endFrame: Math.max(0, value - 1) })}
-            />
-          </Field>
-        </div>
+        {(() => {
+          const total = Math.max(100, totalMs);
+          const startMs = layer.startMs ?? 0;
+          const endMs = layer.endMs ?? null;
+          const untilEnd = endMs === null;
+          const durationMs = (endMs ?? total) - startMs;
+          const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
-        <Switch
-          checked={layer.endFrame === null}
-          onChange={(untilEnd) =>
-            patch({ endFrame: untilEnd ? null : Math.max(0, frameCount - 1) })
-          }
-          label="Show until the end"
-        />
+          return (
+            <>
+              <Slider
+                label="Start at"
+                min={0}
+                max={total}
+                step={50}
+                value={Math.min(startMs, total)}
+                format={seconds}
+                onChange={(value) => {
+                  const patchValue: Partial<TextLayer> = { startMs: value };
+                  if (endMs !== null && endMs <= value) patchValue.endMs = Math.min(total, value + 500);
+                  patch(patchValue, `text:${layer.id}:start`);
+                }}
+              />
+
+              <Switch
+                checked={untilEnd}
+                onChange={(value) =>
+                  patch({ endMs: value ? null : Math.min(total, startMs + 2000) })
+                }
+                label="Show until the end"
+              />
+
+              {!untilEnd && (
+                <Slider
+                  label="Show for"
+                  min={200}
+                  max={Math.max(200, total - startMs)}
+                  step={50}
+                  value={Math.max(200, durationMs)}
+                  format={seconds}
+                  onChange={(value) => patch({ endMs: startMs + value }, `text:${layer.id}:dur`)}
+                />
+              )}
+
+              <p className="text-[11px] leading-relaxed text-faint">
+                Text is timed in seconds along the whole movie ({seconds(total)}), so it works the
+                same over photos and video clips.
+              </p>
+            </>
+          );
+        })()}
       </PanelSection>
     </div>
   );
