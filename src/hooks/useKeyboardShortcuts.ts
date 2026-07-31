@@ -32,7 +32,7 @@ export const SHORTCUTS: ShortcutDefinition[] = [
   { keys: 'Home / End', description: 'First / last frame', group: 'Playback' },
   { keys: 'L', description: 'Toggle loop', group: 'Playback' },
 
-  { keys: 'Del', description: 'Delete selected frames', group: 'Editing' },
+  { keys: 'Del', description: 'Delete selection (frame or text/emoji)', group: 'Editing' },
   { keys: 'Ctrl+C', description: 'Copy frames', group: 'Editing' },
   { keys: 'Ctrl+X', description: 'Cut frames', group: 'Editing' },
   { keys: 'Ctrl+V', description: 'Paste frames', group: 'Editing' },
@@ -172,7 +172,14 @@ export function useKeyboardShortcuts(actions: ProjectActions): void {
         case 'Delete':
         case 'Backspace':
           event.preventDefault();
-          commands.remove();
+          // Delete only what's selected: a text/emoji layer if one is active,
+          // otherwise the selected frames — never the whole clip by surprise.
+          if (ui.selection.kind === 'text') {
+            project.deleteText(ui.selection.id);
+            ui.clearSelection();
+          } else {
+            commands.remove();
+          }
           return;
         default:
           break;
