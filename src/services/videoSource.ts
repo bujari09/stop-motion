@@ -26,6 +26,8 @@ interface Entry {
 
 class VideoSource {
   private entries = new Map<AssetId, Entry>();
+  /** Separate, seek-only elements used by the exporter (never played). */
+  private exportEls = new Map<AssetId, HTMLVideoElement>();
   private redraw: (() => void) | null = null;
 
   /** The preview registers a redraw callback so a decoded/seeked frame paints. */
@@ -126,6 +128,76 @@ class VideoSource {
     for (const [id, { el }] of this.entries) {
       if (id !== keepAssetId && !el.paused) el.pause();
     }
+  }
+
+  /**
+   * Seeks a dedicated (never-played) element to `timeSec` and resolves once the
+   * frame is ready to draw. Used by the exporter to bake real video frames — one
+   * awaited seek per sampled moment — so effects/filters/text composite over the
+   * actual footage instead of a still poster.
+   */
+  async seekForExport(assetId: AssetId, timeSec: number): Promise<HTMLVideoElement | null> {
+    let el = this.exportEls.get(assetId);
+    if (!el) {
+      const url = assetStore.getUrl(assetId);
+      if (!url) return null;
+      el = document.createElement('video');
+      el.src = url;
+      el.muted = true;
+      el.playsInline = true;
+      el.preload = 'auto';
+      el.crossOrigin = 'anonymous';
+      this.exportEls.set(assetId, el);
+
+      await new Promise<void>((resolve) => {
+        if (el!.readyState >= 2) return resolve();
+        const done = () => {
+          el!.removeEventListener('loadeddata', done);
+          el!.removeEventListener('error', done);
+          resolve();
+        };
+        el!.addEventListener('loadeddata', done);
+        el!.addEventListener('error', done);
+        window.setTimeout(done, 4000);
+      });
+    }
+
+    const target = Math.max(0, timeSec);
+    if (el.readyState >= 2 && Math.abs(el.currentTime - target) < 0.001) {
+      return el;
+    }
+
+    const element = el;
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        element.removeEventListener('seeked', finish);
+        resolve(element.readyState >= 2 ? element : null);
+      };
+      element.addEventListener('seeked', finish);
+      try {
+        element.currentTime = target;
+      } catch {
+        finish();
+      }
+      window.setTimeout(finish, 2000);
+    });
+  }
+
+  /** Releases every export-only element once a render finishes. */
+  disposeExport(): void {
+    for (const el of this.exportEls.values()) {
+      el.pause();
+      el.removeAttribute('src');
+      try {
+        el.load();
+      } catch {
+        /* ignore */
+      }
+    }
+    this.exportEls.clear();
   }
 
   /** Drops the element for an asset that is no longer referenced. */

@@ -12,6 +12,7 @@ import { RESOLUTION_PRESETS } from '@/utils/constants';
 import { sanitizeFilename } from '@/utils/format';
 import { clamp } from '@/utils/math';
 import { assetStore } from './assetStore';
+import { videoSource } from './videoSource';
 import { cleanupFiles, getFFmpeg } from './ffmpeg';
 import { renderScene } from './renderer';
 import { buildScene, timeToFrame } from './scene';
@@ -268,9 +269,19 @@ async function renderSamples(
       const sample = samples[i];
 
       const frame = project.frames[sample.frameIndex];
-      await cache.load(frame?.assetId ?? null);
+
+      // Video clips are decoded to the exact frame under the sample; stills use
+      // the full-resolution bitmap cache.
+      let videoFrame: CanvasImageSource | null = null;
+      if (frame?.source === 'video' && frame.assetId) {
+        const timeSec = (frame.trimStartMs ?? 0) / 1000 + sample.elapsedMs / 1000;
+        videoFrame = await videoSource.seekForExport(frame.assetId, timeSec);
+      } else if (frame?.assetId) {
+        await cache.load(frame.assetId);
+      }
+
       const previous = project.frames[sample.frameIndex - 1];
-      if (previous?.assetId) await cache.load(previous.assetId);
+      if (previous?.assetId && previous.source !== 'video') await cache.load(previous.assetId);
 
       renderScene(
         ctx,
@@ -280,7 +291,8 @@ async function renderSamples(
           project,
           frameIndex: sample.frameIndex,
           elapsedMs: sample.elapsedMs,
-          getBitmap: (assetId) => cache.peek(assetId),
+          getBitmap: (assetId) =>
+            videoFrame && assetId === frame?.assetId ? videoFrame : cache.peek(assetId),
           onionSkin: false,
           overlays: settings.includeOverlays,
           watermarkBitmap,
@@ -299,6 +311,7 @@ async function renderSamples(
   } finally {
     cache.dispose();
     watermarkBitmap?.close();
+    videoSource.disposeExport();
   }
 
   return samples.length;
